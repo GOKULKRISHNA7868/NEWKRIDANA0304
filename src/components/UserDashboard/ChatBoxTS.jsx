@@ -708,28 +708,50 @@ const ChatBox = () => {
                   )}
                 </div>
               ))
-            : users.map((u) => (
-                <div
-                  key={u.uid}
-                  onClick={() => startChat(u)}
-                  className="px-4 py-3 border-b hover:bg-gray-100 cursor-pointer flex justify-between items-center"
-                >
-                  <div className="flex items-center gap-3">
-                    <img
-                      src={getValidImage(u.profileImageUrl, u.name)}
-                      className="w-9 h-9 rounded-full object-cover"
-                    />
-                    {/* Show 'You' if this is the logged-in user */}
-                    <span>{u.uid === user.uid ? "You" : u.name}</span>
-                  </div>
+            : users
+                .filter((u) => {
+                  // If logged-in user is a student
+                  const isStudentLogin =
+                    users.find((usr) => usr.uid === user?.uid)?.role ===
+                    "student";
 
-                  {unreadCounts[[user?.uid, u.uid].sort().join("_")] > 0 && (
-                    <span className="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">
-                      {unreadCounts[[user?.uid, u.uid].sort().join("_")]}
-                    </span>
-                  )}
-                </div>
-              ))}
+                  if (isStudentLogin) {
+                    // Show:
+                    // 1. Owner/Admin (trainerId)
+                    // 2. Trainers
+                    // 3. Logged-in student (You)
+                    return (
+                      u.uid === trainerId || // Admin
+                      u.role === "trainer" || // Trainers
+                      u.uid === user.uid // Only self student
+                    );
+                  }
+
+                  // Owner/Trainer login → show everyone
+                  return true;
+                })
+                .map((u) => (
+                  <div
+                    key={u.uid}
+                    onClick={() => startChat(u)}
+                    className="px-4 py-3 border-b hover:bg-gray-100 cursor-pointer flex justify-between items-center"
+                  >
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={getValidImage(u.profileImageUrl, u.name)}
+                        className="w-9 h-9 rounded-full object-cover"
+                      />
+                      {/* Show 'You' if this is the logged-in user */}
+                      <span>{u.uid === user.uid ? "You" : u.name}</span>
+                    </div>
+
+                    {unreadCounts[[user?.uid, u.uid].sort().join("_")] > 0 && (
+                      <span className="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">
+                        {unreadCounts[[user?.uid, u.uid].sort().join("_")]}
+                      </span>
+                    )}
+                  </div>
+                ))}
         </div>
       </div>
     </div>

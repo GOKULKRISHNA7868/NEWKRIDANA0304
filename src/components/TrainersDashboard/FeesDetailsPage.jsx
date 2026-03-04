@@ -30,16 +30,18 @@ const MONTHS = [
 const FeesDetailsPage = () => {
   const instituteId = auth.currentUser?.uid;
 
+  const currentYear = new Date().getFullYear();
+
   const [students, setStudents] = useState([]);
   const [institutesFees, setInstitutesFees] = useState([]);
   const [selectedMonth, setSelectedMonth] = useState("");
+  const [selectedYear, setSelectedYear] = useState(currentYear.toString());
   const [search, setSearch] = useState("");
   const [selectedStudent, setSelectedStudent] = useState(null);
 
   const [showMonthDropdown, setShowMonthDropdown] = useState(false);
   const monthRef = useRef(null);
 
-  // Modal for editing total fee + paid amount
   const [showEditModal, setShowEditModal] = useState(false);
   const [editData, setEditData] = useState({
     totalFee: "",
@@ -61,10 +63,12 @@ const FeesDetailsPage = () => {
   /* ================= FETCH STUDENTS ================= */
   useEffect(() => {
     if (!instituteId) return;
+
     const q = query(
       collection(db, "trainerstudents"),
       where("trainerId", "==", instituteId),
     );
+
     return onSnapshot(q, (snap) => {
       const studentsData = snap.docs.map((d) => ({
         id: d.id,
@@ -74,33 +78,79 @@ const FeesDetailsPage = () => {
     });
   }, [instituteId]);
 
-  /* ================= FETCH INSTITUTES FEES ================= */
+  /* ================= FETCH FEES ================= */
   useEffect(() => {
     if (!instituteId) return;
+
     const q = query(
       collection(db, "institutesFees"),
       where("trainerId", "==", instituteId),
     );
+
     return onSnapshot(q, (snap) => {
-      setInstitutesFees(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      setInstitutesFees(
+        snap.docs.map((d) => ({
+          id: d.id,
+          ...d.data(),
+        })),
+      );
     });
   }, [instituteId]);
 
-  /* ================= SEARCH FILTER ================= */
+  /* ================= FILTER LOGIC ================= */
   const filteredStudents = useMemo(() => {
-    return students.filter((s) =>
-      `${s.firstName} ${s.lastName}`
+    return students.filter((s) => {
+      const matchesSearch = `${s.firstName} ${s.lastName}`
         .toLowerCase()
-        .includes(search.toLowerCase()),
-    );
-  }, [students, search]);
+        .includes(search.toLowerCase());
 
-  /* ================= EDIT PAYMENT + TOTAL FEE ================= */
+      if (!matchesSearch) return false;
+      if (!selectedMonth || !selectedYear) return true;
+
+      const selectedDate = new Date(
+        Number(selectedYear),
+        Number(selectedMonth) - 1,
+        1,
+      );
+
+      /* JOIN CHECK */
+      if (s.joiningDate) {
+        const joiningDate = new Date(s.joiningDate);
+
+        if (
+          selectedDate.getFullYear() < joiningDate.getFullYear() ||
+          (selectedDate.getFullYear() === joiningDate.getFullYear() &&
+            selectedDate.getMonth() < joiningDate.getMonth())
+        ) {
+          return false;
+        }
+      }
+
+      /* LEFT CHECK */
+      if (s.leftDate) {
+        const leftDate = s.leftDate?.toDate?.() || new Date(s.leftDate);
+
+        if (
+          selectedDate.getFullYear() > leftDate.getFullYear() ||
+          (selectedDate.getFullYear() === leftDate.getFullYear() &&
+            selectedDate.getMonth() > leftDate.getMonth())
+        ) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [students, search, selectedMonth, selectedYear]);
+
+  /* ================= EDIT STUDENT ================= */
   const handleEditStudent = (student) => {
     setSelectedStudent(student);
 
     const existingFee = institutesFees.find(
-      (f) => f.studentId === student.id && f.month === selectedMonth,
+      (f) =>
+        f.studentId === student.id &&
+        f.month === `${selectedYear}-${selectedMonth}`,
     );
 
     setEditData({
@@ -114,25 +164,17 @@ const FeesDetailsPage = () => {
 
   const updateStudentPayment = async () => {
     if (!selectedStudent) return;
-
     if (!selectedMonth) {
-      alert("Please select a month before entering paid amount");
+      alert("Please select month");
       return;
     }
 
     const { totalFee, paidAmount, paidDate } = editData;
 
-    if (!totalFee) {
-      alert("Please enter total fee");
-      return;
-    }
-
-    // Update monthlyFee in trainerstudents collection
     await updateDoc(doc(db, "trainerstudents", selectedStudent.id), {
       monthlyFee: Number(totalFee),
     });
 
-    // Save payment in institutesFees
     if (paidAmount && paidDate) {
       await setDoc(doc(collection(db, "institutesFees")), {
         studentId: selectedStudent.id,
@@ -140,7 +182,7 @@ const FeesDetailsPage = () => {
         totalAmount: Number(totalFee),
         paidAmount: Number(paidAmount),
         paidDate,
-        month: selectedMonth,
+        month: `${selectedYear}-${selectedMonth}`,
         createdAt: serverTimestamp(),
       });
     }
@@ -149,36 +191,57 @@ const FeesDetailsPage = () => {
   };
 
   /* ================= CALCULATIONS ================= */
-  const totalStudents = students.length;
+  const totalStudents = filteredStudents.length;
 
-  const totalAmount = students.reduce(
+  const totalAmount = filteredStudents.reduce(
     (sum, s) => sum + Number(s.monthlyFee || s.fees || 0),
     0,
   );
 
   const totalPaid = institutesFees
-    .filter((f) => f.month === selectedMonth)
+    .filter((f) => f.month === `${selectedYear}-${selectedMonth}`)
     .reduce((sum, f) => sum + Number(f.paidAmount || 0), 0);
 
   const totalPending = totalAmount - totalPaid;
 
   const getStudentFeeData = (student) => {
     const total = Number(student.monthlyFee || student.fees || 0);
+
     const feeRecord = institutesFees.find(
-      (f) => f.studentId === student.id && f.month === selectedMonth,
+      (f) =>
+        f.studentId === student.id &&
+        f.month === `${selectedYear}-${selectedMonth}`,
     );
+
     const paid = Number(feeRecord?.paidAmount || 0);
     const pending = total - paid;
     const paidDate = feeRecord?.paidDate || "-";
+
     return { total, paid, pending, paidDate };
   };
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 bg-[#f3f4f6] min-h-screen max-w-7xl mx-auto">
-      {/* HEADER */}
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-6">
-        <h1 className="text-3xl font-bold">Fees Details</h1>
-        <div ref={monthRef} className="relative w-full sm:w-48">
+      <div className="flex flex-col sm:flex-row gap-4 mb-6">
+        <h1 className="text-3xl font-bold flex-1">Fees Details</h1>
+
+        {/* YEAR FILTER */}
+        <select
+          value={selectedYear}
+          onChange={(e) => setSelectedYear(e.target.value)}
+          className="border px-4 py-2 rounded"
+        >
+          {[currentYear - 2, currentYear - 1, currentYear, currentYear + 1].map(
+            (year) => (
+              <option key={year} value={year}>
+                {year}
+              </option>
+            ),
+          )}
+        </select>
+
+        {/* MONTH FILTER */}
+        <div ref={monthRef} className="relative w-48">
           <button
             onClick={() => setShowMonthDropdown(!showMonthDropdown)}
             className="bg-orange-500 text-white rounded-lg px-4 py-3 font-semibold w-full flex items-center justify-between"
@@ -188,12 +251,7 @@ const FeesDetailsPage = () => {
                 ? MONTHS.find((m) => m.value === selectedMonth)?.label
                 : "Select Month"}
             </span>
-            <ChevronDown
-              size={18}
-              className={`ml-2 flex-shrink-0 transition-transform ${
-                showMonthDropdown ? "rotate-180" : ""
-              }`}
-            />
+            <ChevronDown size={18} />
           </button>
 
           {showMonthDropdown && (
@@ -215,31 +273,20 @@ const FeesDetailsPage = () => {
         </div>
       </div>
 
-      {/* STATS CARDS */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+      {/* STATS */}
+      <div className="grid grid-cols-4 gap-6 mb-6">
         <StatCard title="Total Fees Amount" value={`₹ ${totalAmount}`} />
         <StatCard title="Total Fees Pending" value={`₹ ${totalPending}`} />
         <StatCard title="Total Fees Paid" value={`₹ ${totalPaid}`} />
         <StatCard title="Total Students" value={totalStudents} />
       </div>
 
-      {/* SEARCH */}
-      <div className="flex flex-col sm:flex-row justify-between gap-4 mb-4">
-        <input
-          type="text"
-          placeholder="Search here..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="border border-orange-400 rounded px-4 py-2 w-full sm:w-80 focus:outline-none focus:ring-0 focus:border-orange-400"
-        />
-      </div>
-
       {/* TABLE */}
       <div className="bg-white rounded-lg shadow overflow-x-auto">
-        <div className="grid grid-cols-5 min-w-[700px] bg-black text-orange-500 px-6 py-3 font-semibold">
+        <div className="grid grid-cols-5 bg-black text-orange-500 px-6 py-3 font-semibold">
           <div>Students Name</div>
           <div>Sessions</div>
-          <div>Total Amount</div>
+          <div>Total</div>
           <div>Paid</div>
           <div>Pending</div>
         </div>
@@ -250,9 +297,7 @@ const FeesDetailsPage = () => {
           return (
             <div
               key={student.id}
-              className={`grid grid-cols-5 min-w-[700px] px-6 py-4 border-t items-center cursor-pointer ${
-                selectedStudent?.id === student.id ? "bg-orange-50" : ""
-              }`}
+              className="grid grid-cols-5 px-6 py-4 border-t cursor-pointer hover:bg-orange-50"
               onClick={() => handleEditStudent(student)}
             >
               <div>
@@ -260,16 +305,13 @@ const FeesDetailsPage = () => {
               </div>
               <div>{student.sessions || "-"}</div>
               <div>₹ {data.total}</div>
-              <div className="text-green-600 font-semibold cursor-pointer">
-                ₹ {data.paid} {data.paidDate !== "-" && `on ${data.paidDate}`}
-              </div>
-              <div className="text-red-600 font-semibold">₹ {data.pending}</div>
+              <div>₹ {data.paid}</div>
+              <div>₹ {data.pending}</div>
             </div>
           );
         })}
       </div>
 
-      {/* EDIT MODAL */}
       {showEditModal && (
         <ModalForm
           title="Update Fee Details"
@@ -285,38 +327,37 @@ const FeesDetailsPage = () => {
 
 const StatCard = ({ title, value }) => (
   <div className="bg-black text-white p-4 rounded-lg">
-    <h3 className="text-sm">{title}</h3>
-    <p className="text-xl font-bold text-orange-500 mt-2">{value}</p>
+    <h3>{title}</h3>
+    <p className="text-xl text-orange-500 mt-2">{value}</p>
   </div>
 );
 
 const ModalForm = ({ title, data, setData, onSave, onClose }) => (
-  <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-    <div className="bg-white p-6 rounded-xl w-[90%] sm:w-96 space-y-4">
-      <h2 className="font-semibold">{title}</h2>
+  <div className="fixed inset-0 bg-black/40 flex items-center justify-center">
+    <div className="bg-white p-6 rounded-xl w-96 space-y-4">
+      <h2>{title}</h2>
 
       <input
         type="number"
-        className="border w-full p-2 rounded"
         placeholder="Total Fee"
         value={data.totalFee}
         onChange={(e) => setData({ ...data, totalFee: e.target.value })}
+        className="border w-full p-2 rounded"
       />
 
       <input
         type="number"
-        className="border w-full p-2 rounded"
         placeholder="Paid Amount"
         value={data.paidAmount}
         onChange={(e) => setData({ ...data, paidAmount: e.target.value })}
+        className="border w-full p-2 rounded"
       />
 
       <input
         type="date"
-        className="border w-full p-2 rounded"
-        placeholder="Paid Date"
         value={data.paidDate}
         onChange={(e) => setData({ ...data, paidDate: e.target.value })}
+        className="border w-full p-2 rounded"
       />
 
       <div className="flex justify-end gap-3">

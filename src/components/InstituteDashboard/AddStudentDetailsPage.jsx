@@ -468,14 +468,17 @@ export default function AddTrainerDetailsPage() {
       else if (isNaN(formData.monthlyFee) || Number(formData.monthlyFee) <= 0)
         newErrors.monthlyFee = "Monthly Fee must be a valid number";
 
-      if (!formData.monthlyDate)
+      if (!formData.monthlyDate) {
         newErrors.monthlyDate = "Monthly payment date required";
+      } else if (
+        isNaN(formData.monthlyDate) ||
+        Number(formData.monthlyDate) < 1 ||
+        Number(formData.monthlyDate) > 31
+      ) {
+        newErrors.monthlyDate = "Enter valid day between 1 and 31";
+      }
 
       if (!formData.address.trim()) newErrors.address = "Address required";
-    }
-    /* MONTHLY DATE PAST CHECK */
-    if (formData.monthlyDate && isPastDate(formData.monthlyDate)) {
-      newErrors.monthlyDate = "Monthly payment date cannot be past date";
     }
 
     setErrors(newErrors);
@@ -1169,22 +1172,34 @@ export default function AddTrainerDetailsPage() {
               </div>
 
               {/* Monthly Payment Date */}
+              {/* Monthly Payment Date (Only Day) */}
               <div className="flex flex-col">
                 <label className="text-sm font-semibold mb-2">
-                  Monthly Payment Date*
+                  Monthly Payment Date* (1 - 31)
                 </label>
+
                 <input
-                  type="date"
+                  type="number"
+                  min={1}
+                  max={31}
                   className={inputClass}
-                  min={new Date().toISOString().split("T")[0]}
                   value={formData.monthlyDate}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      monthlyDate: e.target.value,
-                    }))
-                  }
+                  placeholder="Enter day (e.g., 5)"
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/\D/g, "");
+
+                    if (
+                      value === "" ||
+                      (Number(value) >= 1 && Number(value) <= 31)
+                    ) {
+                      setFormData((prev) => ({
+                        ...prev,
+                        monthlyDate: value,
+                      }));
+                    }
+                  }}
                 />
+
                 {errors.monthlyDate && (
                   <span className="text-red-500 text-xs mt-1">
                     {errors.monthlyDate}

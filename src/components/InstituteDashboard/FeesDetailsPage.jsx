@@ -27,19 +27,31 @@ const MONTHS = [
   { label: "December", value: "12" },
 ];
 
+const YEARS = Array.from({ length: 10 }, (_, i) =>
+  (new Date().getFullYear() - 5 + i).toString(),
+);
+
 const FeesDetailsPage = () => {
   const instituteId = auth.currentUser?.uid;
 
   const [students, setStudents] = useState([]);
   const [fees, setFees] = useState([]);
+
   const [selectedMonth, setSelectedMonth] = useState("");
+  const [selectedYear, setSelectedYear] = useState(
+    new Date().getFullYear().toString(),
+  );
+
   const [search, setSearch] = useState("");
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [showEditModal, setShowEditModal] = useState(false);
-  const [selectedStudent, setSelectedStudent] = useState(null);
 
   const [showMonthDropdown, setShowMonthDropdown] = useState(false);
   const monthRef = useRef(null);
+
+  const [showYearDropdown, setShowYearDropdown] = useState(false);
+  const yearRef = useRef(null);
+
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [selectedStudent, setSelectedStudent] = useState(null);
 
   const [editData, setEditData] = useState({
     totalFee: "",
@@ -47,18 +59,19 @@ const FeesDetailsPage = () => {
     paidDate: "",
   });
 
-  /* ================= CLICK OUTSIDE ================= */
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (monthRef.current && !monthRef.current.contains(e.target)) {
         setShowMonthDropdown(false);
+      }
+      if (yearRef.current && !yearRef.current.contains(e.target)) {
+        setShowYearDropdown(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  /* ================= FETCH STUDENTS ================= */
   useEffect(() => {
     if (!instituteId) return;
 
@@ -72,7 +85,6 @@ const FeesDetailsPage = () => {
     });
   }, [instituteId]);
 
-  /* ================= FETCH FEES ================= */
   useEffect(() => {
     if (!instituteId) return;
 
@@ -86,26 +98,73 @@ const FeesDetailsPage = () => {
     });
   }, [instituteId]);
 
-  /* ================= SEARCH FILTER ================= */
   const filteredStudents = useMemo(() => {
-    return students.filter((s) =>
-      `${s.firstName} ${s.lastName}`
+    return students.filter((s) => {
+      const matchesSearch = `${s.firstName} ${s.lastName}`
         .toLowerCase()
-        .includes(search.toLowerCase()),
-    );
-  }, [students, search]);
+        .includes(search.toLowerCase());
 
-  /* ================= EDIT PAYMENT ================= */
+      if (!matchesSearch) return false;
+      if (!selectedMonth || !selectedYear) return true;
+
+      const selectedDate = new Date(
+        Number(selectedYear),
+        Number(selectedMonth) - 1,
+        1,
+      );
+
+      if (s.joiningDate) {
+        const joiningDate = new Date(s.joiningDate);
+        if (
+          selectedDate <
+          new Date(joiningDate.getFullYear(), joiningDate.getMonth(), 1)
+        ) {
+          return false;
+        }
+      }
+
+      if (s.leftDate) {
+        const leftDate = s.leftDate?.toDate?.() || new Date(s.leftDate);
+        const leftMonthDate = new Date(
+          leftDate.getFullYear(),
+          leftDate.getMonth(),
+          1,
+        );
+        if (selectedDate > leftMonthDate) {
+          return false;
+        }
+      }
+
+      if (s.status === "Left") {
+        if (s.leftDate) {
+          const leftDate = s.leftDate?.toDate?.() || new Date(s.leftDate);
+          const leftMonthDate = new Date(
+            leftDate.getFullYear(),
+            leftDate.getMonth(),
+            1,
+          );
+          if (selectedDate > leftMonthDate) {
+            return false;
+          }
+        }
+      }
+
+      return true;
+    });
+  }, [students, search, selectedMonth, selectedYear]);
+
   const handleEditPayment = (student) => {
-    if (!selectedMonth) {
-      alert("Please select a month first!");
+    if (!selectedMonth || !selectedYear) {
+      alert("Please select month and year first!");
       return;
     }
 
     setSelectedStudent(student);
 
     const existingFee = fees.find(
-      (f) => f.studentId === student.id && f.month === selectedMonth,
+      (f) =>
+        f.studentId === student.id &&
+        f.month === `${selectedYear}-${selectedMonth}`,
     );
 
     setEditData({
@@ -116,15 +175,11 @@ const FeesDetailsPage = () => {
 
     setShowEditModal(true);
   };
+
   const updatePayment = async () => {
     if (!selectedStudent) return;
 
     const { totalFee, paidAmount, paidDate } = editData;
-
-    if (!selectedMonth) {
-      alert("Please select a month first!");
-      return;
-    }
 
     if (!totalFee) {
       alert("Please enter total fee");
@@ -132,12 +187,10 @@ const FeesDetailsPage = () => {
     }
 
     try {
-      // Update total fee in student record
       await updateDoc(doc(db, "students", selectedStudent.id), {
         monthlyFee: Number(totalFee),
       });
 
-      // Save payment in studentFees collection (month-wise)
       if (paidAmount && paidDate) {
         await setDoc(doc(collection(db, "studentFees")), {
           studentId: selectedStudent.id,
@@ -145,86 +198,109 @@ const FeesDetailsPage = () => {
           totalAmount: Number(totalFee),
           paidAmount: Number(paidAmount),
           paidDate,
-          month: selectedMonth,
+          month: `${selectedYear}-${selectedMonth}`,
           createdAt: serverTimestamp(),
         });
       }
 
-      // Success message
       alert("Payment updated successfully ✅");
-
       setShowEditModal(false);
-      setSelectedStudent(null); // optional: deselect student after save
+      setSelectedStudent(null);
     } catch (error) {
-      console.error("Error saving payment:", error);
-      alert("Error saving payment! ❌");
+      console.error(error);
+      alert("Error saving payment ❌");
     }
   };
 
-  /* ================= CALCULATIONS ================= */
-  const totalStudents = students.length;
+  const totalStudents = filteredStudents.length;
 
-  const totalAmount = students.reduce(
+  const totalAmount = filteredStudents.reduce(
     (sum, s) => sum + Number(s.monthlyFee || 0),
     0,
   );
 
   const totalPaid = fees
-    .filter((f) => f.month === selectedMonth)
+    .filter((f) => f.month === `${selectedYear}-${selectedMonth}`)
     .reduce((sum, f) => sum + Number(f.paidAmount || 0), 0);
 
   const totalPending = totalAmount - totalPaid;
 
   const getStudentFeeData = (student) => {
     const total = Number(student.monthlyFee || 0);
+
     const feeRecord = fees.find(
-      (f) => f.studentId === student.id && f.month === selectedMonth,
+      (f) =>
+        f.studentId === student.id &&
+        f.month === `${selectedYear}-${selectedMonth}`,
     );
+
     const paid = Number(feeRecord?.paidAmount || 0);
     const pending = total - paid;
     const paidDate = feeRecord?.paidDate || "-";
+
     return { total, paid, pending, paidDate };
   };
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 bg-[#f3f4f6] min-h-screen max-w-7xl mx-auto">
-      {/* HEADER */}
       <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-6">
         <h1 className="text-3xl font-bold">Fees Details</h1>
-        <div ref={monthRef} className="relative w-full sm:w-48">
-          <button
-            onClick={() => setShowMonthDropdown(!showMonthDropdown)}
-            className="bg-orange-500 text-white rounded-lg px-4 py-3 font-semibold w-full flex items-center justify-between"
-          >
-            <span>
+
+        <div className="flex gap-3">
+          <div ref={yearRef} className="relative w-32">
+            <button
+              onClick={() => setShowYearDropdown(!showYearDropdown)}
+              className="bg-orange-500 text-white rounded-lg px-4 py-3 font-semibold w-full"
+            >
+              {selectedYear}
+            </button>
+
+            {showYearDropdown && (
+              <div className="absolute z-50 mt-1 w-full bg-white border rounded-lg shadow-md max-h-48 overflow-y-auto">
+                {YEARS.map((y) => (
+                  <div
+                    key={y}
+                    onClick={() => {
+                      setSelectedYear(y);
+                      setShowYearDropdown(false);
+                    }}
+                    className="px-4 py-2 hover:bg-blue-100 cursor-pointer"
+                  >
+                    {y}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div ref={monthRef} className="relative w-48">
+            <button
+              onClick={() => setShowMonthDropdown(!showMonthDropdown)}
+              className="bg-orange-500 text-white rounded-lg px-4 py-3 font-semibold w-full flex items-center justify-between"
+            >
               {selectedMonth
                 ? MONTHS.find((m) => m.value === selectedMonth)?.label
                 : "Select Month"}
-            </span>
-            <ChevronDown
-              size={18}
-              className={`ml-2 flex-shrink-0 transition-transform ${
-                showMonthDropdown ? "rotate-180" : ""
-              }`}
-            />
-          </button>
+              <ChevronDown size={18} />
+            </button>
 
-          {showMonthDropdown && (
-            <div className="absolute z-50 mt-1 w-full bg-white border rounded-lg shadow-md max-h-48 overflow-y-auto">
-              {MONTHS.map((m) => (
-                <div
-                  key={m.value}
-                  onClick={() => {
-                    setSelectedMonth(m.value);
-                    setShowMonthDropdown(false);
-                  }}
-                  className="px-4 py-2 hover:bg-blue-100 cursor-pointer"
-                >
-                  {m.label}
-                </div>
-              ))}
-            </div>
-          )}
+            {showMonthDropdown && (
+              <div className="absolute z-50 mt-1 w-full bg-white border rounded-lg shadow-md max-h-48 overflow-y-auto">
+                {MONTHS.map((m) => (
+                  <div
+                    key={m.value}
+                    onClick={() => {
+                      setSelectedMonth(m.value);
+                      setShowMonthDropdown(false);
+                    }}
+                    className="px-4 py-2 hover:bg-blue-100 cursor-pointer"
+                  >
+                    {m.label}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

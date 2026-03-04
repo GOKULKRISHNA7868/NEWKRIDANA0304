@@ -16,46 +16,109 @@ const PaymentOverview = () => {
   const [loading, setLoading] = useState(true);
   const [feeHistory, setFeeHistory] = useState([]);
   const [totalPaid, setTotalPaid] = useState(0);
+  const [showReminder, setShowReminder] = useState(false);
+  const [generatedMonths, setGeneratedMonths] = useState([]);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        try {
-          // =========================
-          // Fetch student data
-          // =========================
-          const studentRef = doc(db, "students", user.uid);
-          const snap = await getDoc(studentRef);
+      if (!user) {
+        setLoading(false);
+        return;
+      }
 
-          if (snap.exists()) {
-            const studentData = snap.data();
-            setStudent(studentData);
+      try {
+        // =========================
+        // Fetch student data
+        // =========================
+        const studentRef = doc(db, "students", user.uid);
+        const snap = await getDoc(studentRef);
 
-            // =========================
-            // Fetch payment history
-            // =========================
-            const feesRef = collection(db, "studentFees");
-            const q = query(feesRef, where("studentId", "==", user.uid));
-            const feesSnap = await getDocs(q);
+        if (!snap.exists()) {
+          setLoading(false);
+          return;
+        }
 
-            const history = [];
-            let paidSum = 0;
+        const studentData = snap.data();
+        setStudent(studentData);
 
-            feesSnap.forEach((doc) => {
-              const data = doc.data();
-              history.push(data);
-              paidSum += Number(data.paidAmount || 0);
+        // =========================
+        // Fetch payment history
+        // =========================
+        const feesRef = collection(db, "studentFees");
+        const q = query(feesRef, where("studentId", "==", user.uid));
+        const feesSnap = await getDocs(q);
+
+        const history = [];
+        let paidSum = 0;
+
+        feesSnap.forEach((doc) => {
+          const data = doc.data();
+          history.push(data);
+          paidSum += Number(data.paidAmount || 0);
+        });
+
+        setFeeHistory(history);
+        setTotalPaid(paidSum);
+
+        // =========================
+        // AUTO GENERATE MONTHS FROM JOINING DATE
+        // =========================
+        if (studentData.joiningDate) {
+          const joinDate = new Date(studentData.joiningDate);
+          const today = new Date();
+          const monthsArray = [];
+
+          let tempDate = new Date(
+            joinDate.getFullYear(),
+            joinDate.getMonth(),
+            1,
+          );
+
+          while (
+            tempDate.getFullYear() < today.getFullYear() ||
+            (tempDate.getFullYear() === today.getFullYear() &&
+              tempDate.getMonth() <= today.getMonth())
+          ) {
+            const monthName = tempDate.toLocaleString("default", {
+              month: "long",
             });
 
-            setFeeHistory(history);
-            setTotalPaid(paidSum);
-          } else {
-            console.log("No student data found");
+            const year = tempDate.getFullYear();
+            const monthKey = `${monthName} ${year}`;
+
+            const isPaid = history.some((item) => item.month === monthKey);
+
+            monthsArray.push({
+              month: monthName,
+              year,
+              key: monthKey,
+              paid: isPaid,
+            });
+
+            tempDate.setMonth(tempDate.getMonth() + 1);
           }
-        } catch (err) {
-          console.error("Error fetching student:", err);
+
+          setGeneratedMonths(monthsArray);
         }
+
+        // =========================
+        // REMINDER LOGIC (3 days before due date)
+        // =========================
+        if (studentData.monthlyDate) {
+          const today = new Date();
+          const todayDate = today.getDate();
+          const dueDay = Number(studentData.monthlyDate);
+
+          if (todayDate >= dueDay - 3 && todayDate < dueDay) {
+            setShowReminder(true);
+          } else {
+            setShowReminder(false);
+          }
+        }
+      } catch (err) {
+        console.error("Error fetching student:", err);
       }
+
       setLoading(false);
     });
 
@@ -73,16 +136,10 @@ const PaymentOverview = () => {
       {/* Header */}
       <div className="flex justify-between items-center mb-8">
         <h1 className="text-3xl font-bold">Payment Overview</h1>
-
-        <button className="bg-orange-500 hover:bg-orange-600 text-black font-semibold px-5 py-2 rounded-md flex items-center gap-2">
-          <Download size={18} />
-          Download Receipt
-        </button>
       </div>
 
       {/* Cards Section */}
       <div className="grid grid-cols-2 gap-8">
-        {/* Customer Card */}
         <div className="bg-white border border-orange-400 rounded-lg">
           {/* Top Section */}
           <div className="p-5 border-b border-orange-300">
@@ -104,7 +161,7 @@ const PaymentOverview = () => {
                 ₹{monthlyFee}
               </p>
               <p className="text-xs text-gray-500 mt-1">
-                To be paid : {student.monthlyDate}
+                To be paid :Every Month {student.monthlyDate}th
               </p>
             </div>
           </div>
@@ -113,24 +170,33 @@ const PaymentOverview = () => {
           <div className="p-5 border-b border-orange-300">
             <h4 className="font-semibold mb-3">Payment History</h4>
 
-            {feeHistory.length === 0 && (
+            {generatedMonths.length === 0 && (
               <p className="text-xs text-gray-400">No payments found</p>
             )}
 
-            {feeHistory.map((item, index) => (
+            {generatedMonths.map((item, index) => (
               <div key={index} className="flex justify-between text-sm mb-3">
                 <div>
-                  <p className="font-medium">{item.paidDate}</p>
-                  <p className="text-gray-500 text-xs">Month : {item.month}</p>
+                  <p className="font-medium">
+                    {item.month} {item.year}
+                  </p>
+                  <p className="text-gray-500 text-xs">
+                    Due Date:{item.month} {student.monthlyDate}
+                  </p>
                 </div>
-                <p className="font-medium">₹{item.paidAmount}</p>
+
+                {item.paid ? (
+                  <p className="font-medium text-green-600">Paid</p>
+                ) : (
+                  <p className="font-medium text-red-600">Unpaid</p>
+                )}
               </div>
             ))}
           </div>
 
           {/* Bottom Summary */}
           <div className="p-5 text-sm font-medium">
-            <div className="flex justify-between  mb-2">
+            <div className="flex justify-between mb-2">
               <p>Fees Paid</p>
               <p>₹{totalPaid}</p>
             </div>
@@ -141,6 +207,18 @@ const PaymentOverview = () => {
           </div>
         </div>
       </div>
+
+      {/* 🔴 Reminder Popup */}
+      {showReminder && (
+        <div className="fixed top-5 right-5 z-50 animate-bounce">
+          <div className="bg-red-600 text-white px-6 py-4 rounded-lg shadow-lg">
+            <p className="font-semibold">Payment Reminder 🔔</p>
+            <p className="text-sm mt-1">
+              Your fee is due on {student.monthlyDate}
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

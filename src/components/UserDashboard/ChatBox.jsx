@@ -511,63 +511,6 @@ const ChatBox = () => {
         )}
 
         {/* ================= CREATE GROUP ================= */}
-        {screen === "createGroup" && (
-          <div className="flex-1 p-6 overflow-y-auto">
-            <h2 className="font-semibold mb-3">Create Group</h2>
-
-            <input
-              value={groupName}
-              onChange={(e) => setGroupName(e.target.value)}
-              placeholder="Group Name"
-              className="w-full border px-3 py-2 rounded mb-4"
-            />
-
-            <h3 className="font-semibold mt-2">Students</h3>
-            {users
-              .filter((u) => u.role === "student")
-              .map((u) => (
-                <label key={u.uid} className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    onChange={(e) => {
-                      setSelectedMembers((p) =>
-                        e.target.checked
-                          ? [...p, u.uid]
-                          : p.filter((id) => id !== u.uid),
-                      );
-                    }}
-                  />
-                  {u.name}
-                </label>
-              ))}
-
-            <h3 className="font-semibold mt-4">Trainers</h3>
-            {users
-              .filter((u) => u.role === "trainer")
-              .map((u) => (
-                <label key={u.uid} className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    onChange={(e) => {
-                      setSelectedMembers((p) =>
-                        e.target.checked
-                          ? [...p, u.uid]
-                          : p.filter((id) => id !== u.uid),
-                      );
-                    }}
-                  />
-                  {u.name}
-                </label>
-              ))}
-
-            <button
-              onClick={submitCreateGroup}
-              className="mt-5 bg-orange-500 text-white px-5 py-2 rounded"
-            >
-              Create Group
-            </button>
-          </div>
-        )}
 
         {/* ================= PARTICIPANTS ================= */}
         {screen === "participants" && (
@@ -687,33 +630,41 @@ const ChatBox = () => {
                   )}
                 </div>
               ))
-            : users.map((u) => {
-                const isCurrentUser = u.uid === user?.uid;
-                const chatId = [user?.uid, u.uid].sort().join("_");
-                return (
-                  <div
-                    key={u.uid}
-                    onClick={() => startChat(u)}
-                    className="px-4 py-3 border-b hover:bg-gray-100 cursor-pointer flex justify-between items-center"
-                  >
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={getValidImage(u.profileImageUrl, u.name)}
-                        className="w-9 h-9 rounded-full object-cover"
-                      />
-                      <span>
-                        {u.name} {isCurrentUser && "(You)"}
-                      </span>
-                    </div>
+            : users
+                .filter((u) => {
+                  // if logged user is student → show only owner + trainers
+                  if (user?.uid !== instituteId) {
+                    return u.role === "owner" || u.role === "trainer";
+                  }
+                  return true; // owner sees everyone
+                })
+                .map((u) => {
+                  const isCurrentUser = u.uid === user?.uid;
+                  const chatId = [user?.uid, u.uid].sort().join("_");
+                  return (
+                    <div
+                      key={u.uid}
+                      onClick={() => startChat(u)}
+                      className="px-4 py-3 border-b hover:bg-gray-100 cursor-pointer flex justify-between items-center"
+                    >
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={getValidImage(u.profileImageUrl, u.name)}
+                          className="w-9 h-9 rounded-full object-cover"
+                        />
+                        <span>
+                          {u.name} {isCurrentUser && "(You)"}
+                        </span>
+                      </div>
 
-                    {unreadCounts[chatId] > 0 && (
-                      <span className="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">
-                        {unreadCounts[chatId]}
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
+                      {unreadCounts[chatId] > 0 && (
+                        <span className="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">
+                          {unreadCounts[chatId]}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
         </div>
       </div>
     </div>

@@ -42,7 +42,7 @@ const studentSidebarItems = [
   "Dashboard",
   "Time Table",
   "Chat Box",
-  "My Account",
+
   "Fees Details",
 ];
 
@@ -59,7 +59,7 @@ const trainerStudentSidebarItems = [
   "TrainerDashboard",
   "Time Tables",
   "ChatBox",
-  "My Account",
+
   "Fee Details",
 ];
 
