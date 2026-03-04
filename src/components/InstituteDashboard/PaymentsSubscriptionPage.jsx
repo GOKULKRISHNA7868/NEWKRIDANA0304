@@ -1,22 +1,26 @@
 import React, { useState, useEffect } from "react";
 import { db } from "../../firebase";
-import { doc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, setDoc, serverTimestamp, getDoc } from "firebase/firestore";
 import { useAuth } from "../../context/AuthContext";
-import { getDoc } from "firebase/firestore";
+import { useNavigate } from "react-router-dom";
+
 const PaymentsSubscriptionPage = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   const [showPlans, setShowPlans] = useState(false);
-  const [billingType, setBillingType] = useState("month"); // month / year
+  const [billingType, setBillingType] = useState("month");
   const [currentPlan, setCurrentPlan] = useState(null);
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
   const [status, setStatus] = useState("");
   const [freeTrialUsed, setFreeTrialUsed] = useState(false);
   const [loadingPlan, setLoadingPlan] = useState(true);
+
   /* =============================
-       🔹 HANDLE PAYMENT (BACKEND)
-    ============================= */
+       🔹 FETCH PLAN
+  ============================= */
+
   useEffect(() => {
     if (!user?.uid) return;
 
@@ -27,7 +31,6 @@ const PaymentsSubscriptionPage = () => {
 
         if (snap.exists()) {
           const data = snap.data();
-
           const cp = data?.currentPlan || {};
 
           setCurrentPlan(cp?.planType || "FREE");
@@ -45,6 +48,11 @@ const PaymentsSubscriptionPage = () => {
 
     fetchPlan();
   }, [user]);
+
+  /* =============================
+       🔹 HELPERS
+  ============================= */
+
   const formatDate = (date) => {
     if (!date) return "--";
     return date.toLocaleDateString("en-IN", {
@@ -66,6 +74,21 @@ const PaymentsSubscriptionPage = () => {
 
     return ((now - start) / (end - start)) * 100;
   };
+
+  // 🔥 FINAL ACTIVE CHECK (Expiry Based Only)
+  const isPlanActive = () => {
+    if (!endDate) return false;
+
+    const now = new Date().getTime();
+    const expiry = endDate.getTime();
+
+    return now < expiry;
+  };
+
+  /* =============================
+       🔹 HANDLE PAYMENT (TEMP)
+  ============================= */
+
   const handlePayment = async (planName, price) => {
     try {
       await setDoc(doc(db, "subscriptions", user.uid), {
@@ -83,36 +106,23 @@ const PaymentsSubscriptionPage = () => {
 
   return (
     <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* ============================= */}
-      {/* 🔶 HEADER */}
-      {/* ============================= */}
-
       <h1 className="text-3xl sm:text-4xl font-bold mb-6">
         Choose Your Plan & Pay
       </h1>
 
-      {/* ============================= */}
-      {/* 🔶 TRIAL CARD */}
-      {/* ============================= */}
-
-      {/* ============================= */}
-      {/* 🔶 TRIAL PERIOD CARD */}
-      {/* ============================= */}
+      {/* =============================
+         🔶 TRIAL PERIOD CARD
+      ============================= */}
 
       <div className="bg-[#FF6A00] rounded-2xl p-6 sm:p-8 text-white relative mb-10 shadow-md">
-        {/* Top Row */}
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-6">
-          {/* Left Section */}
           <div className="flex items-center gap-4">
             <div className="bg-[#ffffff] p-3 rounded-lg">
-              <span className="text-black text-xl">
-                {" "}
-                <img
-                  src="/calendar.png"
-                  alt="Upload"
-                  className="w-5 h-5 object-contain"
-                />
-              </span>
+              <img
+                src="/calendar.png"
+                alt="calendar"
+                className="w-5 h-5 object-contain"
+              />
             </div>
 
             <h2 className="text-2xl font-semibold tracking-wide">
@@ -120,7 +130,6 @@ const PaymentsSubscriptionPage = () => {
             </h2>
           </div>
 
-          {/* Right Active Box */}
           <div className="bg-white text-black px-6 py-3 rounded-xl shadow-sm text-center">
             <p className="font-semibold">Active Trial :</p>
             <p className="text-sm">
@@ -134,26 +143,19 @@ const PaymentsSubscriptionPage = () => {
           </div>
         </div>
 
-        {/* ================= Progress Section ================= */}
-        {/* ================= EXACT IMAGE STYLE BAR ================= */}
-
         <div className="mt-8 flex items-center gap-6">
-          {/* LEFT TEXT */}
           <div className="min-w-[110px]">
             <p className="font-semibold text-white">Trail Started</p>
             <p className="text-xs text-white/80">{formatDate(startDate)}</p>
           </div>
 
-          {/* PROGRESS BAR */}
           <div className="flex-1 relative h-[8px] bg-[#8E8E8E] rounded-full overflow-hidden">
-            {/* WHITE PROGRESS */}
             <div
               className="absolute left-0 top-0 h-full bg-white rounded-full"
-              style={{ width: `${getProgressPercent()}%` }} // 🔥 Change this percentage only
+              style={{ width: `${getProgressPercent()}%` }}
             />
           </div>
 
-          {/* RIGHT TEXT */}
           <div className="min-w-[90px] text-right">
             <p className="font-semibold text-white">Trail End</p>
             <p className="text-xs text-white/80">{formatDate(endDate)}</p>
@@ -161,9 +163,9 @@ const PaymentsSubscriptionPage = () => {
         </div>
       </div>
 
-      {/* ============================= */}
-      {/* 🔶 CHOOSE PROFILE */}
-      {/* ============================= */}
+      {/* =============================
+         🔶 CHOOSE PROFILE
+      ============================= */}
 
       <h2 className="text-2xl font-semibold mb-6">Choose Profile</h2>
 
@@ -176,7 +178,18 @@ const PaymentsSubscriptionPage = () => {
           </div>
 
           <button
-            onClick={() => setShowPlans(true)}
+            onClick={() => {
+              if (isPlanActive()) {
+                alert(
+                  `Your ${currentPlan} plan is active until ${formatDate(
+                    endDate,
+                  )}`,
+                );
+                return;
+              }
+
+              navigate("/plans");
+            }}
             className="bg-orange-500 text-white px-6 py-2 rounded-lg"
           >
             Pay Now
@@ -191,7 +204,18 @@ const PaymentsSubscriptionPage = () => {
           </div>
 
           <button
-            onClick={() => setShowPlans(true)}
+            onClick={() => {
+              if (isPlanActive()) {
+                alert(
+                  `Your ${currentPlan} plan is active until ${formatDate(
+                    endDate,
+                  )}`,
+                );
+                return;
+              }
+
+              navigate("/plans");
+            }}
             className="bg-orange-500 text-white px-6 py-2 rounded-lg"
           >
             Pay Now
@@ -199,14 +223,13 @@ const PaymentsSubscriptionPage = () => {
         </div>
       </div>
 
-      {/* ============================= */}
-      {/* 🔶 POPUP MODAL */}
-      {/* ============================= */}
+      {/* =============================
+         🔶 POPUP MODAL (UNCHANGED)
+      ============================= */}
 
       {showPlans && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
           <div className="bg-white w-full max-w-6xl rounded-xl p-6 relative overflow-y-auto max-h-[90vh]">
-            {/* CLOSE BUTTON */}
             <button
               onClick={() => setShowPlans(false)}
               className="absolute top-4 right-4 text-gray-600 text-xl"
@@ -214,7 +237,6 @@ const PaymentsSubscriptionPage = () => {
               ✕
             </button>
 
-            {/* BILLING TOGGLE */}
             <div className="flex justify-center mb-8">
               <div className="flex bg-gray-200 rounded-full overflow-hidden">
                 <button
@@ -237,16 +259,12 @@ const PaymentsSubscriptionPage = () => {
               </div>
             </div>
 
-            {/* ============================= */}
-            {/* 🔶 PLANS GRID */}
-            {/* ============================= */}
-
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
               <PlanCard
                 title="FREE (1 Month)"
                 subtitle="Trainer’s & Institutes"
                 monthPrice="₹ 0/-"
-                billingType="month" // 👈 VERY IMPORTANT CHANGE
+                billingType="month"
                 features={[
                   "Attendance Tracking",
                   "Fees Payment Tracking",
@@ -254,6 +272,7 @@ const PaymentsSubscriptionPage = () => {
                 ]}
                 onPay={() => handlePayment("Free", 0)}
               />
+
               <PlanCard
                 title="Trainer's Plan"
                 monthPrice="₹ 499/-"
@@ -271,7 +290,6 @@ const PaymentsSubscriptionPage = () => {
                 }
               />
 
-              {/* INSTITUTE */}
               <PlanCard
                 title="Institutes Plan"
                 monthPrice="₹ 999/-"
@@ -316,7 +334,6 @@ const PlanCard = ({
 }) => {
   return (
     <div className="flex flex-col justify-between min-h-[540px] px-10 py-8">
-      {/* PRICE SECTION */}
       <div>
         {billingType === "year" && oldYearPrice && (
           <p className="text-[14px] text-[#F25C05] line-through text-center mb-1">
@@ -347,22 +364,17 @@ const PlanCard = ({
         )}
       </div>
 
-      {/* FEATURES */}
       <ul className="space-y-4 text-[17px] text-black font-medium">
         {features.map((item, index) => (
           <li key={index} className="flex items-center gap-4 whitespace-nowrap">
             <span className="flex items-center justify-center min-w-[24px] h-[24px] rounded-full bg-[#19D100] text-white text-sm font-bold mt-1">
               ✓
             </span>
-
             <span>{item}</span>
           </li>
         ))}
       </ul>
 
-      {/* BUTTON */}
-
-      {/* BUTTON */}
       <div className="mt-10">
         <button
           onClick={onPay}
@@ -374,4 +386,5 @@ const PlanCard = ({
     </div>
   );
 };
+
 export default PaymentsSubscriptionPage;

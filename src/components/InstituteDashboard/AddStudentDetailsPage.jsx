@@ -350,6 +350,7 @@ export default function AddTrainerDetailsPage() {
     category: "",
     subCategory: "",
     sessions: "",
+    skillLevel: "",
     timings: "",
     phone: "",
     email: "",
@@ -428,7 +429,15 @@ export default function AddTrainerDetailsPage() {
       if (!formData.joiningDate)
         newErrors.joiningDate = "Joining date is required";
 
-      if (!formData.belt) newErrors.belt = "Belt is required";
+      if (formData.category === "Martial Arts" && !formData.belt)
+        newErrors.belt = "Belt is required";
+
+      if (
+        formData.category &&
+        formData.category !== "Martial Arts" &&
+        !formData.skillLevel
+      )
+        newErrors.skillLevel = "Skill Level is required";
 
       if (!formData.category) newErrors.category = "Category is required";
 
@@ -847,25 +856,6 @@ export default function AddTrainerDetailsPage() {
               )}
             </div>
 
-            <div className="flex flex-col">
-              <label className="text-sm font-semibold mb-2">Belt*</label>
-              <select
-                className={inputClass}
-                value={formData.belt}
-                onChange={(e) =>
-                  setFormData((prev) => ({ ...prev, belt: e.target.value }))
-                }
-              >
-                <option value="">Select Belt</option>
-                {belts.map((b) => (
-                  <option key={b}>{b}</option>
-                ))}
-              </select>
-              {errors.belt && (
-                <span className="text-red-500 text-xs mt-1">{errors.belt}</span>
-              )}
-            </div>
-
             {/* Row 4 */}
             <div className="flex flex-col">
               <label className="text-sm font-semibold mb-2">
@@ -899,6 +889,8 @@ export default function AddTrainerDetailsPage() {
                             ...prev,
                             category: cat,
                             subCategory: "",
+                            belt: "",
+                            skillLevel: "",
                           }));
 
                           setAvailableSubCategories(
@@ -981,6 +973,52 @@ export default function AddTrainerDetailsPage() {
                 </span>
               )}
             </div>
+            {formData.category === "Martial Arts" && (
+              <div className="flex flex-col">
+                <label className="text-sm font-semibold mb-2">
+                  Belt<span className="text-red-500">*</span>
+                </label>
+                <select
+                  className={inputClass}
+                  value={formData.belt}
+                  onChange={(e) =>
+                    setFormData((prev) => ({ ...prev, belt: e.target.value }))
+                  }
+                >
+                  <option value="">Select Belt</option>
+                  {belts.map((b) => (
+                    <option key={b}>{b}</option>
+                  ))}
+                </select>
+                {errors.belt && (
+                  <span className="text-red-500 text-xs mt-1">
+                    {errors.belt}
+                  </span>
+                )}
+              </div>
+            )}
+            {formData.category && formData.category !== "Martial Arts" && (
+              <div className="flex flex-col">
+                <label className="text-sm font-semibold mb-2">
+                  Skill Level<span className="text-red-500">*</span>
+                </label>
+                <select
+                  className={inputClass}
+                  value={formData.skillLevel}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      skillLevel: e.target.value,
+                    }))
+                  }
+                >
+                  <option value="">Select Skill Level</option>
+                  <option>Beginner</option>
+                  <option>Intermediate</option>
+                  <option>Advanced</option>
+                </select>
+              </div>
+            )}
 
             {/* Row 5 */}
             <div className="flex flex-col">
@@ -994,6 +1032,7 @@ export default function AddTrainerDetailsPage() {
                   setFormData((prev) => ({ ...prev, sessions: e.target.value }))
                 }
               >
+                <option value="">Select Session</option>
                 <option value="Morning">Morning</option>
                 <option value="Afternoon">Afternoon</option>
                 <option value="Evening">Evening</option>
@@ -1101,58 +1140,57 @@ export default function AddTrainerDetailsPage() {
           </div>
         )}
 
-{step === 2 && (
-  <div className="mt-6">
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-6">
+        {step === 2 && (
+          <div className="mt-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-6">
+              {/* Monthly Fee */}
+              <div className="flex flex-col">
+                <label className="text-sm font-semibold mb-2">
+                  Monthly Fee Amount* (INR)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  className={inputClass}
+                  value={formData.monthlyFee}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      monthlyFee: e.target.value,
+                    }))
+                  }
+                  placeholder="Enter monthly fee amount"
+                />
+                {errors.monthlyFee && (
+                  <span className="text-red-500 text-xs mt-1">
+                    {errors.monthlyFee}
+                  </span>
+                )}
+              </div>
 
-      {/* Monthly Fee */}
-      <div className="flex flex-col">
-        <label className="text-sm font-semibold mb-2">
-          Monthly Fee Amount* (INR)
-        </label>
-        <input
-          type="number"
-          min={0}
-          className={inputClass}
-          value={formData.monthlyFee}
-          onChange={(e) =>
-            setFormData((prev) => ({
-              ...prev,
-              monthlyFee: e.target.value,
-            }))
-          }
-          placeholder="Enter monthly fee amount"
-        />
-        {errors.monthlyFee && (
-          <span className="text-red-500 text-xs mt-1">
-            {errors.monthlyFee}
-          </span>
-        )}
-      </div>
-
-      {/* Monthly Payment Date */}
-      <div className="flex flex-col">
-        <label className="text-sm font-semibold mb-2">
-          Monthly Payment Date*
-        </label>
-        <input
-          type="date"
-          className={inputClass}
-          min={new Date().toISOString().split("T")[0]}
-          value={formData.monthlyDate}
-          onChange={(e) =>
-            setFormData((prev) => ({
-              ...prev,
-              monthlyDate: e.target.value,
-            }))
-          }
-        />
-        {errors.monthlyDate && (
-          <span className="text-red-500 text-xs mt-1">
-            {errors.monthlyDate}
-          </span>
-        )}
-      </div>
+              {/* Monthly Payment Date */}
+              <div className="flex flex-col">
+                <label className="text-sm font-semibold mb-2">
+                  Monthly Payment Date*
+                </label>
+                <input
+                  type="date"
+                  className={inputClass}
+                  min={new Date().toISOString().split("T")[0]}
+                  value={formData.monthlyDate}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      monthlyDate: e.target.value,
+                    }))
+                  }
+                />
+                {errors.monthlyDate && (
+                  <span className="text-red-500 text-xs mt-1">
+                    {errors.monthlyDate}
+                  </span>
+                )}
+              </div>
               <div className="flex flex-col">
                 <label className="text-sm font-semibold mb-2">
                   Aadhaar Front & Back Photos (Optional)
@@ -1219,6 +1257,11 @@ export default function AddTrainerDetailsPage() {
                   </span>
                 )}
               </div>
+              <p className="text-xs text-red-500 mt-2">
+                <span className="font-semibold">NOTE :</span> Customers will
+                receive a reminder notification five days prior to the payment
+                due date.
+              </p>
             </div>
 
             {/* ACTION BUTTONS */}
@@ -1232,14 +1275,6 @@ export default function AddTrainerDetailsPage() {
               </button>
 
               <div className="flex gap-6">
-                <button
-                  type="button"
-                  onClick={resetForm}
-                  className="text-orange-500 font-semibold"
-                >
-                  Add More
-                </button>
-
                 <button
                   onClick={handleSubmit}
                   disabled={isSaving}

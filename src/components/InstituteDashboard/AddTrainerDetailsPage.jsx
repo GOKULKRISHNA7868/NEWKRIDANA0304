@@ -10,8 +10,6 @@ import {
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { useNavigate } from "react-router-dom";
 
-
-
 import { db, secondaryAuth } from "../../firebase";
 import { useAuth } from "../../context/AuthContext";
 import { User, ChevronDown } from "lucide-react";
@@ -25,7 +23,7 @@ const DEFAULT_PASSWORD = "123456";
 
 /* -------------------- COMPONENT -------------------- */
 export default function AddTrainerDetailsPage() {
-    const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState(false);
   const { user, institute } = useAuth();
   const navigate = useNavigate();
 
@@ -85,7 +83,7 @@ export default function AddTrainerDetailsPage() {
       "Lethwei",
       "Bajiquan",
       "Hung Gar",
-      "Praying Mantis Kung Fu"
+      "Praying Mantis Kung Fu",
     ],
     "Team Ball Sports": [
       "Football / Soccer",
@@ -106,7 +104,7 @@ export default function AddTrainerDetailsPage() {
       "Softball",
       "Wheelchair Rugby",
       "Dodgeball",
-      "Korfball"
+      "Korfball",
     ],
     "Racket Sports": [
       "Tennis",
@@ -126,7 +124,7 @@ export default function AddTrainerDetailsPage() {
       "Chaza",
       "Totem Tennis (Swingball)",
       "Matkot",
-      "Jombola"
+      "Jombola",
     ],
     Fitness: [
       "Gym Workout",
@@ -174,7 +172,7 @@ export default function AddTrainerDetailsPage() {
       "Toad in the Hole",
       "Bat and Trap",
       "Boccia",
-      "Gateball"
+      "Gateball",
     ],
     "Equestrian Sports": [
       "Horse Racing",
@@ -252,7 +250,7 @@ export default function AddTrainerDetailsPage() {
       "Nutrition",
       "Traditional & Alternative Therapies",
       "Rehabilitation",
-      "Lifestyle Coaching"
+      "Lifestyle Coaching",
     ],
     Dance: [
       "Bharatanatyam",
@@ -484,7 +482,6 @@ export default function AddTrainerDetailsPage() {
     const designationRegex = /^[A-Za-z\s]+$/;
 
     if (step === 1) {
-
       // Required fields
       if (!formData.firstName.trim())
         newErrors.firstName = "First name is required";
@@ -498,8 +495,7 @@ export default function AddTrainerDetailsPage() {
       if (!formData.dateOfBirth)
         newErrors.dateOfBirth = "Date of birth is required";
 
-      if (!formData.category)
-        newErrors.category = "Category is required";
+      if (!formData.category) newErrors.category = "Category is required";
 
       if (!formData.subCategory)
         newErrors.subCategory = "Sub category is required";
@@ -507,11 +503,9 @@ export default function AddTrainerDetailsPage() {
       if (!formData.experience.trim())
         newErrors.experience = "Experience is required";
 
-      if (!formData.email.trim())
-        newErrors.email = "Email is required";
+      if (!formData.email.trim()) newErrors.email = "Email is required";
 
-      if (!formData.phone)
-        newErrors.phone = "Phone number is required";
+      if (!formData.phone) newErrors.phone = "Phone number is required";
 
       if (formData.certificates.length === 0)
         newErrors.certificates = "At least 1 certificate required";
@@ -544,43 +538,8 @@ export default function AddTrainerDetailsPage() {
     }
 
     if (step === 2) {
-      if (!formData.bankName.trim()) {
-        newErrors.bankName = "Bank name is required";
-      } else if (!/^[A-Za-z\s]+$/.test(formData.bankName)) {
-        newErrors.bankName = "Bank name must contain only letters";
-      }
-
-      if (!formData.accountName.trim()) {
-        newErrors.accountName = "Account name is required";
-      } else if (!/^[A-Za-z\s]+$/.test(formData.accountName)) {
-        newErrors.accountName = "Account name must contain only letters";
-      }
-
-      if (!formData.accountNumber.trim()) {
-        newErrors.accountNumber = "Account number is required";
-      } else if (!/^[0-9]+$/.test(formData.accountNumber)) {
-        newErrors.accountNumber = "Account number must contain only numbers";
-      } else if (formData.accountNumber.length < 9 || formData.accountNumber.length > 18) {
-        newErrors.accountNumber = "Account number must be 9-18 digits";
-      }
-
-      if (!formData.ifscCode.trim()) {
-        newErrors.ifscCode = "IFSC code is required";
-      } else if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(formData.ifscCode)) {
-        newErrors.ifscCode = "Invalid IFSC format (Example: SBIN0001234)";
-      }
-
-      if (formData.pfDetails && !/^[A-Za-z0-9]+$/.test(formData.pfDetails)) {
-        newErrors.pfDetails = "PF details must be alphanumeric only";
-      }
-
-      if (formData.upiDetails && !/^[\w.-]+@[\w]+$/.test(formData.upiDetails)) {
-        newErrors.upiDetails = "Invalid UPI ID (Example: name@upi)";
-      }
-      setErrors(newErrors);
-      return Object.keys(newErrors).length === 0;
+      return true;
     }
-
   };
 
   /* -------------------- NAV -------------------- */
@@ -628,6 +587,7 @@ export default function AddTrainerDetailsPage() {
     setStep(1);
   };
   const handleSubmit = async () => {
+    console.log("Submitting form", formData);
     if (!validateStep()) return;
 
     if (!profilePreview) {
@@ -678,8 +638,8 @@ export default function AddTrainerDetailsPage() {
 
       alert("Trainer created successfully");
       resetForm();
-
     } catch (err) {
+      console.error("SAVE ERROR:", err);
       alert(err.message);
     } finally {
       setSaving(false); // 🔥 STOP LOADING (IMPORTANT)
@@ -687,15 +647,16 @@ export default function AddTrainerDetailsPage() {
   };
   useEffect(() => {
     const handleClickOutside = (e) => {
-
       if (categoryRef.current && !categoryRef.current.contains(e.target)) {
         setShowCategoryDropdown(false);
       }
 
-      if (subCategoryRef.current && !subCategoryRef.current.contains(e.target)) {
+      if (
+        subCategoryRef.current &&
+        !subCategoryRef.current.contains(e.target)
+      ) {
         setShowSubCategoryDropdown(false);
       }
-
     };
 
     document.addEventListener("mousedown", handleClickOutside);
@@ -705,14 +666,11 @@ export default function AddTrainerDetailsPage() {
   return (
     <div className="min-h-screen flex justify-center bg-white py-6 px-4 sm:px-6 lg:px-8">
       <div className="w-full max-w-6xl">
-
         {/* HEADER */}
         <div className="flex flex-col lg:flex-row items-center justify-between gap-6 mb-10 text-center lg:text-left">
-
           {/* PROFILE */}
           {/* LEFT : Upload Profile */}
           <div className="flex flex-col items-center mt-6 w-full lg:w-auto">
-
             <div
               onClick={() => profileInputRef.current.click()}
               className="w-24 h-24 rounded-full bg-orange-200 flex items-center justify-center cursor-pointer overflow-hidden"
@@ -750,12 +708,12 @@ export default function AddTrainerDetailsPage() {
             <p className="mt-4">Step {step} to 2</p>
 
             <div className="flex gap-4 mt-4 w-full max-w-xl">
-
               {[1, 2].map((s) => (
                 <div
                   key={s}
-                  className={`h-3 flex-1 rounded-full ${step >= s ? "bg-orange-500" : "bg-gray-300"
-                    }`}
+                  className={`h-3 flex-1 rounded-full ${
+                    step >= s ? "bg-orange-500" : "bg-gray-300"
+                  }`}
                 />
               ))}
             </div>
@@ -767,7 +725,6 @@ export default function AddTrainerDetailsPage() {
         {/* STEP 1 */}
         {step === 1 && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-6">
-
             {/* Full Name */}
             <div className="flex flex-col">
               <label className="text-sm font-semibold mb-2">
@@ -820,7 +777,9 @@ export default function AddTrainerDetailsPage() {
                 }}
               />
               {errors.designation && (
-                <p className="text-red-500 text-xs mt-1">{errors.designation}</p>
+                <p className="text-red-500 text-xs mt-1">
+                  {errors.designation}
+                </p>
               )}
             </div>
 
@@ -905,14 +864,14 @@ export default function AddTrainerDetailsPage() {
 
                   <ChevronDown
                     size={18}
-                    className={`ml-2 flex-shrink-0 transition-transform ${showCategoryDropdown ? "rotate-180" : ""
-                      }`}
+                    className={`ml-2 flex-shrink-0 transition-transform ${
+                      showCategoryDropdown ? "rotate-180" : ""
+                    }`}
                   />
                 </button>
 
                 {showCategoryDropdown && (
                   <div className="absolute z-50 mt-1 w-full left-0 bg-white border rounded-lg shadow-md max-h-48 overflow-y-auto">
-
                     {categories.map((cat) => (
                       <div
                         key={cat}
@@ -924,7 +883,7 @@ export default function AddTrainerDetailsPage() {
                           }));
 
                           setAvailableSubCategories(
-                            subCategoryMap[cat] ? [...subCategoryMap[cat]] : []
+                            subCategoryMap[cat] ? [...subCategoryMap[cat]] : [],
                           );
 
                           setShowSubCategoryDropdown(false);
@@ -935,7 +894,6 @@ export default function AddTrainerDetailsPage() {
                         {cat}
                       </div>
                     ))}
-
                   </div>
                 )}
               </div>
@@ -957,8 +915,9 @@ export default function AddTrainerDetailsPage() {
                     formData.category &&
                     setShowSubCategoryDropdown(!showSubCategoryDropdown)
                   }
-                  className={`${inputClass} w-full flex items-center justify-between text-left ${!formData.category && "bg-gray-100 cursor-not-allowed"
-                    }`}
+                  className={`${inputClass} w-full flex items-center justify-between text-left ${
+                    !formData.category && "bg-gray-100 cursor-not-allowed"
+                  }`}
                 >
                   <span>
                     {formData.subCategory
@@ -970,14 +929,14 @@ export default function AddTrainerDetailsPage() {
 
                   <ChevronDown
                     size={18}
-                    className={`ml-2 flex-shrink-0 transition-transform ${showSubCategoryDropdown ? "rotate-180" : ""
-                      }`}
+                    className={`ml-2 flex-shrink-0 transition-transform ${
+                      showSubCategoryDropdown ? "rotate-180" : ""
+                    }`}
                   />
                 </button>
 
                 {showSubCategoryDropdown && (
                   <div className="absolute z-50 mt-1 w-full left-0 bg-white border rounded-lg shadow-md max-h-48 overflow-y-auto">
-
                     {availableSubCategories.length > 0 &&
                       availableSubCategories.map((sub) => (
                         <div
@@ -994,12 +953,13 @@ export default function AddTrainerDetailsPage() {
                           {sub}
                         </div>
                       ))}
-
                   </div>
                 )}
               </div>
               {errors.subCategory && (
-                <p className="text-red-500 text-xs mt-1">{errors.subCategory}</p>
+                <p className="text-red-500 text-xs mt-1">
+                  {errors.subCategory}
+                </p>
               )}
             </div>
 
@@ -1030,7 +990,6 @@ export default function AddTrainerDetailsPage() {
 
               {/* THIS wrapper is important */}
               <div className="relative w-full">
-
                 <input
                   readOnly
                   value={
@@ -1047,14 +1006,12 @@ export default function AddTrainerDetailsPage() {
                   onClick={() => certificateInputRef.current.click()}
                   className="absolute right-3 top-1/2 -translate-y-1/2"
                 >
-                  <img
-                    src="/upload.png"
-                    alt="upload"
-                    className="w-6 h-6"
-                  />
+                  <img src="/upload.png" alt="upload" className="w-6 h-6" />
                 </button>
                 {errors.certificates && (
-                  <p className="text-red-500 text-xs mt-1">{errors.certificates}</p>
+                  <p className="text-red-500 text-xs mt-1">
+                    {errors.certificates}
+                  </p>
                 )}
               </div>
 
@@ -1071,176 +1028,55 @@ export default function AddTrainerDetailsPage() {
 
         {step === 2 && (
           <div className="mt-6">
-            <p className="text-center text-red-500 font-medium mb-8">
-              You can add your Bank Details
-            </p>
+            {/* AADHAR */}
+            {/* Aadhaar Upload */}
+            <div className="col-span-2 flex flex-col">
+              <label className="text-sm font-semibold mb-4">
+                Aadhaar Front & Back Photos (Optional)
+              </label>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-6">
-
-              {/* Bank Name */}
-              <div className="flex flex-col">
-                <label className="text-sm font-semibold mb-2">
-                  Bank Name<span className="text-red-500">*</span>
-                </label>
+              <div className="relative w-full">
                 <input
-                  className={inputClass}
-                  value={formData.bankName}
-                  onChange={(e) => {
-                    const value = e.target.value.replace(/[^A-Za-z\s]/g, "");
-                    setFormData({ ...formData, bankName: value });
-                  }}
+                  readOnly
+                  value={
+                    formData.aadharFiles.length
+                      ? `${formData.aadharFiles.length}/2 image(s) selected`
+                      : ""
+                  }
+                  placeholder="Upload Aadhaar images"
+                  className={`${inputClass} w-full pr-12`}
                 />
-                {errors.bankName && (
-                  <p className="text-red-500 text-xs mt-1">{errors.bankName}</p>
-                )}
-              </div>
 
-              {/* Account Name */}
-              <div className="flex flex-col">
-                <label className="text-sm font-semibold mb-2">
-                  Account Name<span className="text-red-500">*</span>
-                </label>
-                <input
-                  className={inputClass}
-                  value={formData.accountName || ""}
-                  onChange={(e) => {
-                    const value = e.target.value.replace(/[^A-Za-z\s]/g, "");
-                    setFormData({ ...formData, accountName: value });
-                  }}
-                />
-                {errors.accountName && (
-                  <p className="text-red-500 text-xs mt-1">{errors.accountName}</p>
-                )}
-              </div>
-
-              {/* Account Number */}
-              <div className="flex flex-col">
-                <label className="text-sm font-semibold mb-2">
-                  Account Number<span className="text-red-500">*</span>
-                </label>
-                <input
-                  className={inputClass}
-                  value={formData.accountNumber}
-                  onChange={(e) => {
-                    const value = e.target.value.replace(/\D/g, "");
-                    if (value.length <= 18) {
-                      setFormData({ ...formData, accountNumber: value });
-                    }
-                  }}
-                />
-                {errors.accountNumber && (
-                  <p className="text-red-500 text-xs mt-1">{errors.accountNumber}</p>
-                )}
-              </div>
-
-              {/* IFSC */}
-              <div className="flex flex-col">
-                <label className="text-sm font-semibold mb-2">
-                  IFSC Code<span className="text-red-500">*</span>
-                </label>
-                <input
-                  className={inputClass}
-                  value={formData.ifscCode}
-                  onChange={(e) => {
-                    const value = e.target.value
-                      .toUpperCase()
-                      .replace(/[^A-Z0-9]/g, "");
-
-                    if (value.length <= 11) {
-                      setFormData({ ...formData, ifscCode: value });
-                    }
-                  }}
-                />
-                {errors.ifscCode && (
-                  <p className="text-red-500 text-xs mt-1">{errors.ifscCode}</p>
-                )}
-              </div>
-
-              {/* PF */}
-              <div className="flex flex-col">
-                <label className="text-sm font-semibold mb-2">
-                  PF Details (Provident Fund)
-                  <span className="text-red-500">*</span>
-                </label>
-                <input
-                  className={inputClass}
-                  value={formData.pfDetails || ""}
-                  onChange={(e) => {
-                    const value = e.target.value.replace(/[^A-Za-z0-9]/g, "");
-                    setFormData({ ...formData, pfDetails: value });
-                  }}
-                />
-                {errors.pfDetails && (
-                  <p className="text-red-500 text-xs mt-1">{errors.pfDetails}</p>
-                )}
-              </div>
-
-              {/* UPI */}
-              <div className="flex flex-col">
-                <label className="text-sm font-semibold mb-2">
-                  UPI Details (Optional)
-                </label>
-                <input
-                  className={inputClass}
-                  value={formData.upiDetails || ""}
-                  onChange={(e) => {
-                    const value = e.target.value.replace(/[^A-Za-z0-9@._-]/g, "");
-                    setFormData({ ...formData, upiDetails: value });
-                  }}
-                />
-              </div>
-
-              {/* AADHAR */}
-              {/* Aadhaar Upload */}
-              <div className="col-span-2 flex flex-col">
-                <label className="text-sm font-semibold mb-2">
-                  Aadhaar Front & Back Photos (Optional)
-                </label>
-
-                <div className="relative w-full">
-                  <input
-                    readOnly
-                    value={
-                      formData.aadharFiles.length
-                        ? `${formData.aadharFiles.length}/2 image(s) selected`
-                        : ""
-                    }
-                    placeholder="Upload Aadhaar images"
-                    className={`${inputClass} w-full pr-12`}
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() => aadharInputRef.current.click()}
-                    className="absolute right-3 top-1/2 -translate-y-1/2
+                <button
+                  type="button"
+                  onClick={() => aadharInputRef.current.click()}
+                  className="absolute right-3 top-1/2 -translate-y-1/2
   w-8 h-8 flex items-center justify-center bg-white"
-                  >
-                    <img
-                      src="/upload.png"
-                      alt="upload"
-                      className="w-6 h-6 object-contain"
-                    />
-                  </button>
-
-                  <input
-                    type="file"
-                    ref={aadharInputRef}
-                    multiple
-                    accept="image/*"
-                    onChange={handleAadharUpload}
-                    className="hidden"
+                >
+                  <img
+                    src="/upload.png"
+                    alt="upload"
+                    className="w-6 h-6 object-contain"
                   />
-                </div>
+                </button>
 
-                <p className="text-xs text-gray-500 mt-1">
-                  You can upload 1 or 2 images (maximum 2)
-                </p>
+                <input
+                  type="file"
+                  ref={aadharInputRef}
+                  multiple
+                  accept="image/*"
+                  onChange={handleAadharUpload}
+                  className="hidden"
+                />
               </div>
+
+              <p className="text-xs text-gray-500 mt-1">
+                You can upload 1 or 2 images (maximum 2)
+              </p>
             </div>
 
             {/* ACTION BUTTONS */}
-            <div className="flex flex-col sm:flex-row justify-between items-center gap-6 mt-12">
-
+            <div className="flex flex-col sm:flex-row justify-between items-center gap-6 mt-48">
               <button
                 type="button"
                 onClick={handleBack}
@@ -1252,20 +1088,14 @@ export default function AddTrainerDetailsPage() {
               <div className="flex gap-6">
                 <button
                   type="button"
-                  onClick={resetForm}
-                  className="text-orange-500 font-semibold"
-                >
-                  Add More
-                </button>
-
-                <button
                   onClick={handleSubmit}
                   disabled={saving}
                   className={`px-10 py-3 rounded-md font-semibold text-white transition
-    ${saving
-                      ? "bg-orange-300 cursor-not-allowed"
-                      : "bg-orange-500 hover:bg-orange-600"
-                    }`}
+    ${
+      saving
+        ? "bg-orange-300 cursor-not-allowed"
+        : "bg-orange-500 hover:bg-orange-600"
+    }`}
                 >
                   {saving ? "Saving..." : "Save"}
                 </button>
@@ -1277,7 +1107,6 @@ export default function AddTrainerDetailsPage() {
         {/* BUTTONS */}
         {step === 1 && (
           <div className="flex justify-end mt-12">
-
             <button
               type="button"
               onClick={handleNext}
@@ -1285,7 +1114,6 @@ export default function AddTrainerDetailsPage() {
             >
               Next
             </button>
-
           </div>
         )}
       </div>

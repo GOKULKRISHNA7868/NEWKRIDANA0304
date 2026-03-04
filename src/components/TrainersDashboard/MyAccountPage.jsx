@@ -58,7 +58,8 @@ const MyAccountPage = ({ setActiveMenu }) => {
   const [showUploadTypeModal, setShowUploadTypeModal] = useState(false);
   const [selectedUploadType, setSelectedUploadType] = useState("");
   const [pendingFile, setPendingFile] = useState(null);
-
+  const [showEditStudentModal, setShowEditStudentModal] = useState(false);
+  const [editingStudent, setEditingStudent] = useState(null);
   /* ================= FETCH PROFILE ================= */
   useEffect(() => {
     const fetchProfile = async () => {
@@ -430,40 +431,15 @@ const MyAccountPage = ({ setActiveMenu }) => {
         <div>
           <h1 className="text-3xl font-bold text-black">My Account</h1>
           <p className="text-orange-500 text-sm">
-            Manage your profile, team, and customers
+            Manage your team, and customers
           </p>
         </div>
 
         {/* Change Profile Circle */}
-        <div className="flex flex-col items-center">
-          <label className="cursor-pointer">
-            <div className="w-16 h-16 rounded-full overflow-hidden bg-gray-300">
-              {profile.profileImage && (
-                <img
-                  src={profile.profileImage}
-                  className="w-full h-full object-cover"
-                />
-              )}
-            </div>
-            <input type="file" hidden onChange={handleProfileUpload} />
-          </label>
-          <span className="text-xs mt-1 text-gray-600">Change Profile</span>
-        </div>
       </div>
 
       {/* TABS */}
       <div className="flex flex-wrap gap-4 sm:gap-8 border-b pb-2 mb-6 overflow-x-auto">
-        <button
-          onClick={() => setActiveTab("edit")}
-          className={`flex items-center gap-2 pb-2 border-b-2 ${
-            activeTab === "edit"
-              ? "text-orange-500 border-orange-500 font-semibold"
-              : "text-gray-600 border-transparent"
-          }`}
-        >
-          <User size={18} /> Edit Profile
-        </button>
-
         <button
           onClick={() => setActiveTab("customers")}
           className={`flex items-center gap-2 pb-2 border-b-2 ${
@@ -477,108 +453,7 @@ const MyAccountPage = ({ setActiveMenu }) => {
       </div>
 
       {/* PROFILE CARD */}
-      {activeTab === "edit" && (
-        <div className="bg-white border rounded-lg p-6 shadow-sm">
-          <h2 className="text-orange-500 font-semibold mb-4 text-[15px]">
-            Profile Information
-          </h2>
 
-          <div className="space-y-5">
-            {/* Full Name */}
-            <div>
-              <label className="block text-sm text-gray-700 mb-1">
-                Full Name
-              </label>
-              <input
-                name="fullName"
-                value={profile.fullName}
-                onChange={handleChange}
-                className="w-full bg-[#F3F4F6] border border-gray-300 rounded px-3 py-2
-focus:outline-none focus:border-orange-300"
-              />
-            </div>
-
-            {/* Email */}
-            <div>
-              <label className="block text-sm text-gray-700 mb-1">
-                E - Mail Id
-              </label>
-              <input
-                name="email"
-                value={profile.email}
-                onChange={handleChange}
-                className="w-full bg-[#F3F4F6] border border-gray-300 rounded px-3 py-2
-focus:outline-none focus:border-orange-300"
-              />
-            </div>
-
-            {/* Phone */}
-            <div>
-              <label className="block text-sm text-gray-700 mb-1">
-                Phone Number
-              </label>
-              <input
-                name="phone"
-                value={profile.phone}
-                onChange={handleChange}
-                className="w-full bg-[#F3F4F6] border border-gray-300 rounded px-3 py-2
-focus:outline-none focus:border-orange-300"
-              />
-            </div>
-
-            {/* Bio */}
-            <div>
-              <label className="block text-sm text-gray-700 mb-1">Bio</label>
-              <textarea
-                name="bio"
-                value={profile.bio}
-                onChange={handleChange}
-                className="w-full bg-[#F3F4F6] border border-gray-300 rounded px-3 py-2 h-28 resize-none
-focus:outline-none focus:border-orange-300"
-              />
-            </div>
-
-            {/* Save Button */}
-            <button
-              onClick={handleSave}
-              className="bg-orange-500 hover:bg-orange-600 text-white px-5 py-2 rounded"
-            >
-              Save Changes
-            </button>
-          </div>
-          {/* MEDIA GALLERY */}
-          <div className="bg-white border rounded-lg p-6 mt-8">
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-orange-500 font-semibold">Media Gallery</h2>
-
-              <label className="bg-orange-500 text-white px-4 py-2 rounded flex items-center gap-2 cursor-pointer">
-                <ImageUp size={18} /> Upload Media
-                <input
-                  type="file"
-                  hidden
-                  onChange={(e) => {
-                    const file = e.target.files[0];
-                    if (!file) return;
-                    setPendingFile(file);
-                    setShowUploadTypeModal(true);
-                  }}
-                />
-              </label>
-            </div>
-
-            <div className="flex gap-4 flex-wrap">
-              {media.map((img, i) => (
-                <img
-                  key={i}
-                  src={img}
-                  className="w-full sm:w-56 h-40 sm:h-32 object-cover rounded-md"
-                />
-              ))}
-            </div>
-            {/* MANAGEMENT TAB */}
-          </div>
-        </div>
-      )}
       {/* MANAGEMENT TAB */}
 
       {/* EDIT TRAINER MODAL */}
@@ -855,7 +730,7 @@ focus:outline-none focus:border-orange-300"
             </div>
 
             <button
-              onClick={() => setActiveMenu("Add Students Details")}
+              onClick={() => setActiveMenu("Customer Details")}
               className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-md font-medium"
             >
               + Add Customer
@@ -966,18 +841,27 @@ focus:outline-none focus:border-orange-300"
                 </p>
 
                 {/* ACTION BUTTON */}
-                <div className="flex items-center justify-center h-full">
+                <div className="flex items-center justify-center gap-3 h-full">
+                  {/* EDIT BUTTON */}
+                  <button
+                    onClick={() => {
+                      setEditingStudent(student);
+                      setShowEditStudentModal(true);
+                    }}
+                    className="w-8 h-8 flex items-center justify-center"
+                    title="Edit Student"
+                  >
+                    ✏️
+                  </button>
+
+                  {/* DELETE BUTTON */}
                   {statusFilter === "Left" ? (
                     <button
                       onClick={() => permanentlyDeleteStudent(student)}
-                      className="w-8 h-8 flex items-center justify-center mx-auto"
+                      className="w-8 h-8 flex items-center justify-center"
                       title="Delete Permanently"
                     >
-                      <img
-                        src="/delete-icon.png"
-                        alt="Delete"
-                        className="w-5 h-5 object-contain"
-                      />
+                      🗑️
                     </button>
                   ) : (
                     <button
@@ -985,11 +869,7 @@ focus:outline-none focus:border-orange-300"
                       className="w-8 h-8 flex items-center justify-center"
                       title="Mark as Left"
                     >
-                      <img
-                        src="/delete-icon.png"
-                        alt="Mark as Left"
-                        className="w-5 h-5 object-contain"
-                      />
+                      🗑️
                     </button>
                   )}
                 </div>
@@ -1073,6 +953,344 @@ focus:outline-none focus:border-orange-300"
               >
                 Upload
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {showEditStudentModal && editingStudent && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
+          <div className="bg-white w-[95%] sm:w-[900px] rounded-2xl shadow-2xl">
+            <div className="max-h-[85vh] overflow-y-auto">
+              {/* HEADER */}
+              <div className="flex justify-between items-center px-6 py-4 border-b bg-orange-50 rounded-t-2xl">
+                <h2 className="text-xl font-semibold text-gray-800">
+                  ✏ Edit Customer Details
+                </h2>
+
+                <button
+                  onClick={() => setShowEditStudentModal(false)}
+                  className="text-red-500 text-xl font-bold"
+                >
+                  ✖
+                </button>
+              </div>
+
+              {/* BODY */}
+              <div className="p-6 space-y-8">
+                {/* ================= PROFILE SECTION ================= */}
+                <div>
+                  <h3 className="text-lg font-semibold text-orange-500 mb-4">
+                    👤 Profile Information
+                  </h3>
+
+                  <div className="flex flex-col sm:flex-row gap-6">
+                    {/* Profile Image */}
+                    <div className="flex flex-col items-center">
+                      <p className="text-sm font-medium mb-2">Profile Image</p>
+
+                      {editingStudent.profileImageUrl ? (
+                        <img
+                          src={editingStudent.profileImageUrl}
+                          className="w-28 h-28 rounded-xl object-cover border shadow"
+                        />
+                      ) : (
+                        <div className="w-28 h-28 bg-gray-200 rounded-xl flex items-center justify-center">
+                          No Image
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Basic Info */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
+                      <div>
+                        <label className="block text-sm font-medium mb-1">
+                          First Name
+                        </label>
+                        <input
+                          value={editingStudent.firstName || ""}
+                          onChange={(e) =>
+                            setEditingStudent({
+                              ...editingStudent,
+                              firstName: e.target.value,
+                            })
+                          }
+                          className="w-full border rounded-lg px-3 py-2"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium mb-1">
+                          Last Name
+                        </label>
+                        <input
+                          value={editingStudent.lastName || ""}
+                          onChange={(e) =>
+                            setEditingStudent({
+                              ...editingStudent,
+                              lastName: e.target.value,
+                            })
+                          }
+                          className="w-full border rounded-lg px-3 py-2"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium mb-1">
+                          Date of Birth
+                        </label>
+                        <input
+                          type="date"
+                          value={editingStudent.dateOfBirth || ""}
+                          onChange={(e) =>
+                            setEditingStudent({
+                              ...editingStudent,
+                              dateOfBirth: e.target.value,
+                            })
+                          }
+                          className="w-full border rounded-lg px-3 py-2"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium mb-1">
+                          Phone Number
+                        </label>
+                        <input
+                          value={editingStudent.phone || ""}
+                          onChange={(e) =>
+                            setEditingStudent({
+                              ...editingStudent,
+                              phone: e.target.value,
+                            })
+                          }
+                          className="w-full border rounded-lg px-3 py-2"
+                        />
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label className="block text-sm font-medium mb-1">
+                          Email Address
+                        </label>
+                        <input
+                          value={editingStudent.email || ""}
+                          onChange={(e) =>
+                            setEditingStudent({
+                              ...editingStudent,
+                              email: e.target.value,
+                            })
+                          }
+                          className="w-full border rounded-lg px-3 py-2"
+                        />
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label className="block text-sm font-medium mb-1">
+                          Address
+                        </label>
+                        <input
+                          value={editingStudent.address || ""}
+                          onChange={(e) =>
+                            setEditingStudent({
+                              ...editingStudent,
+                              address: e.target.value,
+                            })
+                          }
+                          className="w-full border rounded-lg px-3 py-2"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* ================= TRAINING SECTION ================= */}
+                <div>
+                  <h3 className="text-lg font-semibold text-orange-500 mb-4">
+                    🏋 Training Details
+                  </h3>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium mb-1">
+                        Age Category
+                      </label>
+                      <input
+                        value={editingStudent.age || ""}
+                        onChange={(e) =>
+                          setEditingStudent({
+                            ...editingStudent,
+                            age: e.target.value,
+                          })
+                        }
+                        className="w-full border rounded-lg px-3 py-2"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium mb-1">
+                        Belt
+                      </label>
+                      <input
+                        value={editingStudent.belt || ""}
+                        onChange={(e) =>
+                          setEditingStudent({
+                            ...editingStudent,
+                            belt: e.target.value,
+                          })
+                        }
+                        className="w-full border rounded-lg px-3 py-2"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium mb-1">
+                        Category
+                      </label>
+                      <input
+                        value={editingStudent.category || ""}
+                        onChange={(e) =>
+                          setEditingStudent({
+                            ...editingStudent,
+                            category: e.target.value,
+                          })
+                        }
+                        className="w-full border rounded-lg px-3 py-2"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium mb-1">
+                        Sub Category
+                      </label>
+                      <input
+                        value={editingStudent.subCategory || ""}
+                        onChange={(e) =>
+                          setEditingStudent({
+                            ...editingStudent,
+                            subCategory: e.target.value,
+                          })
+                        }
+                        className="w-full border rounded-lg px-3 py-2"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium mb-1">
+                        Sessions
+                      </label>
+                      <input
+                        value={editingStudent.sessions || ""}
+                        onChange={(e) =>
+                          setEditingStudent({
+                            ...editingStudent,
+                            sessions: e.target.value,
+                          })
+                        }
+                        className="w-full border rounded-lg px-3 py-2"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium mb-1">
+                        Timings
+                      </label>
+                      <input
+                        value={editingStudent.timings || ""}
+                        onChange={(e) =>
+                          setEditingStudent({
+                            ...editingStudent,
+                            timings: e.target.value,
+                          })
+                        }
+                        className="w-full border rounded-lg px-3 py-2"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium mb-1">
+                        Fees
+                      </label>
+                      <input
+                        value={editingStudent.monthlyFee || ""}
+                        onChange={(e) =>
+                          setEditingStudent({
+                            ...editingStudent,
+                            fees: e.target.value,
+                          })
+                        }
+                        className="w-full border rounded-lg px-3 py-2"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium mb-1">
+                        Joining Date
+                      </label>
+                      <input
+                        type="date"
+                        value={editingStudent.joiningDate || ""}
+                        onChange={(e) =>
+                          setEditingStudent({
+                            ...editingStudent,
+                            joiningDate: e.target.value,
+                          })
+                        }
+                        className="w-full border rounded-lg px-3 py-2"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* ================= AADHAAR SECTION ================= */}
+                <div>
+                  <h3 className="text-lg font-semibold text-orange-500 mb-4">
+                    🆔 Aadhaar Documents
+                  </h3>
+
+                  <div className="flex flex-wrap gap-4">
+                    {(editingStudent.aadharUrls || []).map((url, i) => (
+                      <img
+                        key={i}
+                        src={url}
+                        className="w-24 h-24 object-cover rounded-lg border shadow"
+                      />
+                    ))}
+                  </div>
+
+                  <p className="text-sm text-gray-500 mt-2">
+                    Total Files: {editingStudent.aadharFilesCount || 0}
+                  </p>
+                </div>
+              </div>
+
+              {/* FOOTER */}
+              <div className="flex justify-end gap-4 px-6 py-4 border-t bg-gray-50 rounded-b-2xl">
+                <button
+                  onClick={() => setShowEditStudentModal(false)}
+                  className="px-5 py-2 border rounded-md"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  onClick={async () => {
+                    await updateDoc(
+                      doc(db, "trainerstudents", editingStudent.id),
+                      editingStudent,
+                    );
+
+                    setStudents((prev) =>
+                      prev.map((s) =>
+                        s.id === editingStudent.id ? editingStudent : s,
+                      ),
+                    );
+
+                    setShowEditStudentModal(false);
+                  }}
+                  className="bg-orange-500 text-white px-6 py-2 rounded-md shadow"
+                >
+                  Save Changes
+                </button>
+              </div>
             </div>
           </div>
         </div>

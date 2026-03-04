@@ -31,7 +31,9 @@ import { useAuth } from "../../context/AuthContext";
 import Reelsdata from "./Reelsdata";
 import ChatBox from "./ChatBox";
 import TrainerEventsPage from "./Events/EventsPage";
+import Myaccountpage from "./MyAccountPage";
 import TrainerMyAccountLayout from "./MyAccount/MyAccountLayout";
+import { i } from "framer-motion/client";
 /* =============================
    🔥 NEW ROLE STATE
 ============================= */
@@ -58,6 +60,10 @@ const TrainersDashboard = () => {
     { label: "Analytics", value: "Analytics" },
     { label: "Chat Box", value: "Chat Box" },
     { label: "My Account", value: "My Account" },
+    {
+      label: "Customer & Management Settings",
+      value: "Customer & Management Settings",
+    },
     { label: "Payment & Subscription", value: "Payment & Subscription" },
   ];
 
@@ -214,6 +220,8 @@ const TrainersDashboard = () => {
     if (item === "Chat Box") return setView("chatBox");
 
     if (item === "My Account") return setView("myAccount");
+    if (item === "Customer & Management Settings")
+      return setView("CustomerManagementSettings");
 
     if (item === "Payment & Subscription")
       return setView("PaymentsSubscriptionPage");
@@ -275,7 +283,7 @@ const TrainersDashboard = () => {
     if (view === "chatBox") return <ChatBox />;
     if (view === "timetable") return <Timetable />;
     if (view === "events") return <TrainerEventsPage />;
-
+    if (view === "CustomerManagementSettings") return <MyAccountPage />;
     if (view === "PaymentsSubscriptionPage")
       return <PaymentsSubscriptionPage />;
     if (view === "notConnected") {
@@ -382,26 +390,33 @@ const TrainersDashboard = () => {
   `}
       >
         {/* ===== INSTITUTE CARD ===== */}
-        <div className="bg-black rounded-xl p-4 flex items-center gap-3 mb-3">
-          <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-orange-400">
-            {trainerData?.profileImageUrl ? (
-              <img
-                src={trainerData.profileImageUrl}
-                alt="profile"
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="w-full h-full bg-gray-800 flex items-center justify-center">
-                <span className="text-orange-400 font-bold">
-                  {trainerData?.instituteName?.charAt(0) || "I"}
-                </span>
-              </div>
-            )}
+        <div className="bg-black rounded-xl px-4 py-3 flex items-center gap-4 mb-3">
+          {/* PROFILE IMAGE */}
+          <div className="flex-shrink-0">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full overflow-hidden border-2 border-orange-400 shadow-md">
+              {trainerData?.profileImageUrl ? (
+                <img
+                  src={trainerData.profileImageUrl}
+                  alt="profile"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full bg-gray-800 flex items-center justify-center">
+                  <span className="text-orange-400 font-bold text-lg sm:text-xl">
+                    {trainerData?.instituteName?.charAt(0)?.toUpperCase() ||
+                      "I"}
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
 
-          <span className="text-orange-500 font-bold text-lg">
-            {trainerData?.instituteName || "Institute Name"}
-          </span>
+          {/* INSTITUTE NAME */}
+          <div className="flex-1 min-w-0">
+            <h2 className="text-orange-500 font-bold text-base sm:text-lg md:text-xl break-words leading-snug">
+              {trainerData?.firstName || "Institute Name"}
+            </h2>
+          </div>
         </div>
 
         {/* ===== MENU CARD ===== */}
